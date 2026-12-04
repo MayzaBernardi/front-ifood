@@ -6,7 +6,8 @@ import { FiSearch, FiChevronDown, FiUser, FiChevronLeft, FiChevronRight } from "
 import { HiOutlineShoppingBag } from "react-icons/hi2";
 import { FaLocationDot } from "react-icons/fa6";
 import Header from "@/components/Header";
-import api from "@/utils/axios"; 
+import api from "@/utils/axios";
+import { CATEGORIAS as categorias } from "@/constants/categorias";
 
 export default function Home() {
     const carrosselRef = useRef(null);
@@ -44,18 +45,6 @@ export default function Home() {
         
         return rest.nome_restaurante?.toLowerCase().includes(buscaMinuscula);
     });
-
-    const categorias = [
-        { id: 1, nome: "Brasileira", img: "/comidaBrasileira.png" },
-        { id: 2, nome: "Marmita", img: "/marmita.png" },
-        { id: 3, nome: "Hambúrguer", img: "/hamburguer.png" },
-        { id: 4, nome: "Frutos do Mar", img: "/frutosDoMar.png" },
-        { id: 5, nome: "Doces & Bolos", img: "/bolosEdoces.png" },
-        { id: 6, nome: "Sorvetes", img: "/sorvete.png" },
-        { id: 7, nome: "Saudável", img: "/saudavel.png" },
-        { id: 8, nome: "Japonesa", img: "/sushi.png" },
-        { id: 9, nome: "Francesa", img: "/italiano.png" },
-    ];
 
     const banners = [
         { id: 1, img: "/banner1.png", bg: "bg-gradient-to-r from-[#ea1d2c] to-[#ff5f5f]" },
@@ -97,7 +86,7 @@ export default function Home() {
 
                                 <div ref={carrosselRef} className="flex gap-4 sm:gap-6 overflow-x-auto scrollbar-hide py-4 px-2 snap-x snap-mandatory">
                                     {categorias.map((categoria) => (
-                                        <Link href={`/categoria/${categoria.nome.toLowerCase()}`} key={categoria.id} className="flex flex-col items-center gap-3 min-w-25 sm:min-w-30 snap-start group/item">
+                                        <Link href={`/restaurantesCategoria/${categoria.id}`} key={categoria.id} className="flex flex-col items-center gap-3 min-w-25 sm:min-w-30 snap-start group/item">
                                             <div className="w-24 h-20 sm:w-28 sm:h-24 bg-white rounded-2xl flex items-center justify-center p-2 group-hover/item:shadow-md transition-shadow relative overflow-hidden">
                                                 <div className="w-full h-full bg-white rounded-xl flex items-center justify-center text-xs text-btn-delete">
                                                     <Image src={categoria.img} alt={categoria.nome} fill className="object-contain" />

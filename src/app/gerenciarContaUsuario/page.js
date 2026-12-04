@@ -8,6 +8,7 @@ import {
 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import api from "@/utils/axios";
+import { getUsuario, atualizarUsuario } from "@/utils/sessao";
 
 const Mapa = dynamic(() => import('@/components/MapaLocalizacao'), { 
     ssr: false,
@@ -39,10 +40,8 @@ export default function PerfilUsuario() {
 
     const buscarEnderecos = async (userId) => {
         try {
-            const res = await api.get(`/enderecos`); 
-            const listaBruta = res.data.data || res.data || [];
-            const meusEnderecos = listaBruta.filter(e => String(e.id_pessoas) === String(userId));
-            setEnderecosSalvos(meusEnderecos);
+            const res = await api.get(`/enderecos/pessoa/${userId}`);
+            setEnderecosSalvos(Array.isArray(res?.data) ? res.data : []);
         } catch (err) {
             console.error(err);
         }
@@ -56,15 +55,14 @@ export default function PerfilUsuario() {
     useEffect(() => {
         const carregarDadosIniciais = () => {
             try {
-                const userStr = localStorage.getItem("@App:user");
-                if (userStr) {
-                    const usuario = JSON.parse(userStr);
+                const usuario = getUsuario();
+                if (usuario) {
                     setFormData((prev) => ({
                         ...prev,
                         nome: usuario.nome || "",
                         email: usuario.email || "",
                         cpf: usuario.cpf || "",
-                        data_nascimento: usuario.data_nascimento ? usuario.data_nascimento.split('T') : ""
+                        data_nascimento: usuario.data_nascimento ? usuario.data_nascimento.split('T')[0] : ""
                     }));
                     buscarEnderecos(usuario.id);
                 }
@@ -79,19 +77,23 @@ export default function PerfilUsuario() {
 
     const handleSalvarDados = async (e) => {
         e.preventDefault();
+
+        if (formData.novaSenha && !formData.senhaAtual) {
+            toast.warn("Informe a senha atual para definir uma nova senha.");
+            return;
+        }
+
         setIsLoading(true);
         try {
-            const userStr = localStorage.getItem("@App:user");
-            const usuario = JSON.parse(userStr);
+            const usuario = getUsuario();
 
             await api.patch(`/pessoas/update/${usuario.id}`, {
                 nome: formData.nome,
                 data_nascimento: formData.data_nascimento,
-                ...(formData.novaSenha && { senha: formData.novaSenha }) 
+                ...(formData.novaSenha && { senha: formData.novaSenha, senhaAtual: formData.senhaAtual })
             });
 
-            const usuarioAtualizado = { ...usuario, nome: formData.nome, data_nascimento: formData.data_nascimento };
-            localStorage.setItem("@App:user", JSON.stringify(usuarioAtualizado));
+            atualizarUsuario({ nome: formData.nome, data_nascimento: formData.data_nascimento });
 
             setFormData(prev => ({ ...prev, senhaAtual: "", novaSenha: "" }));
             toast.success("Perfil atualizado com sucesso!");
@@ -127,12 +129,8 @@ export default function PerfilUsuario() {
         }
         setIsLoading(true);
         try {
-            const userStr = localStorage.getItem("@App:user");
-            const usuario = JSON.parse(userStr);
-            await api.post('/enderecos/pessoa', { 
-                ...enderecoData, 
-                id_pessoas: usuario.id 
-            });
+            const usuario = getUsuario();
+            await api.post('/enderecos/pessoa', enderecoData);
             toast.success("Endereço salvo!");
             setCoordenadas(null);
             buscarEnderecos(usuario.id);
@@ -149,9 +147,7 @@ export default function PerfilUsuario() {
         try {
             await api.delete(`/enderecos/${enderecoId}`);
             toast.success("Endereço excluído!");
-            const userStr = localStorage.getItem("@App:user");
-            const usuario = JSON.parse(userStr);
-            buscarEnderecos(usuario.id);
+            buscarEnderecos(getUsuario().id);
         } catch (error) {
             toast.error("Erro ao excluir endereço.");
         } finally {
@@ -236,11 +232,22 @@ export default function PerfilUsuario() {
                                     <h4 className="text-lg font-bold text-gray-800 mb-4">Alterar Senha</h4>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div className="flex flex-col gap-2">
-                                            <label className="text-sm font-semibold text-gray-700">Nova Senha</label>
+                                            <label htmlFor="senhaAtual" className="text-sm font-semibold text-gray-700">Senha Atual</label>
+                                            <div className="relative">
+                                                <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                                                <input
+                                                    id="senhaAtual" type="password" name="senhaAtual" value={formData.senhaAtual} onChange={handleInputChange}
+                                                    placeholder="Necessária para trocar a senha" autoComplete="current-password"
+                                                    className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:border-[#ea1d2c] focus:ring-1 focus:ring-[#ea1d2c] transition-colors bg-white text-gray-800"
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-col gap-2">
+                                            <label htmlFor="novaSenha" className="text-sm font-semibold text-gray-700">Nova Senha</label>
                                             <div className="relative">
                                                 <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                                                 <input 
-                                                    type="password" name="novaSenha" value={formData.novaSenha} onChange={handleInputChange}
+                                                    id="novaSenha" type="password" name="novaSenha" value={formData.novaSenha} onChange={handleInputChange} autoComplete="new-password"
                                                     placeholder="Deixe em branco para não alterar" minLength="6"
                                                     className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:border-[#ea1d2c] focus:ring-1 focus:ring-[#ea1d2c] transition-colors bg-white text-gray-800"
                                                 />

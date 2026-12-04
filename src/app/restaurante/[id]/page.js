@@ -104,11 +104,11 @@ export default function TelaRestaurante() {
 
                                     <button
                                         onClick={() => {
-                                            adicionarAoCarrinho(item);
-
-                                            toast.success(
-                                                `${item.nome_prato} adicionado!`
-                                            );
+                                            if (adicionarAoCarrinho(item)) {
+                                                toast.success(
+                                                    `${item.nome_prato} adicionado!`
+                                                );
+                                            }
                                         }}
                                         className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center text-ifood hover:bg-red-50 hover:border-red-100 transition-colors"
                                     >

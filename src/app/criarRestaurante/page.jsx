@@ -5,6 +5,15 @@ import { useRouter } from "next/navigation";
 import api from "@/utils/axios";
 import { toast } from "react-toastify";
 import NavigateHome from "@/components/NavigationHome";
+import { getUsuario, atualizarUsuario } from "@/utils/sessao";
+
+// O backend guarda tempo_entrega como TIME (HH:MM:SS).
+function minutosParaTime(minutos) {
+    const total = Math.max(0, Math.round(Number(minutos) || 0));
+    const horas = String(Math.floor(total / 60)).padStart(2, "0");
+    const mins = String(total % 60).padStart(2, "0");
+    return `${horas}:${mins}:00`;
+}
 
 export default function CadastrarRestaurante() {
     const router = useRouter();
@@ -36,8 +45,18 @@ export default function CadastrarRestaurante() {
         setIsLoading(true);
 
         try {
-            const resposta = await api.post('/restaurantes/create', formData);
-            
+            const resposta = await api.post('/restaurantes/create', {
+                ...formData,
+                tempo_entrega: minutosParaTime(formData.tempo_entrega)
+            });
+
+            // O backend vincula a pessoa logada ao restaurante; reflete isso na sessão.
+            const perfisAtuais = getUsuario()?.perfis ?? [];
+            atualizarUsuario({
+                perfis: [...new Set([...perfisAtuais, 'restaurante'])],
+                id_restaurante: resposta?.data?.id ?? null
+            });
+
             toast.success("Restaurante criado com sucesso!");
             
             setFormData({
@@ -49,7 +68,7 @@ export default function CadastrarRestaurante() {
                 senha: ""
             });
 
-            router.push("/"); 
+            router.push("/homeRestaurante");
 
         } catch (error) {
             console.error("Erro ao criar restaurante:", error);
@@ -139,13 +158,14 @@ export default function CadastrarRestaurante() {
 
                             <div>
                                 <label htmlFor="tempo_entrega" className="block mb-1.5 text-sm font-semibold text-texto-principal">
-                                    Tempo de Entrega
+                                    Tempo de Entrega (min)
                                 </label>
                                 <input 
-                                    type="text" 
+                                    type="number" 
+                                    min="1"
                                     id="tempo_entrega"
                                     name="tempo_entrega"
-                                    placeholder="Ex: 30-45 min"
+                                    placeholder="Ex: 40"
                                     value={formData.tempo_entrega}
                                     onChange={handleInputChange}
                                     className="bg-fundo border border-border text-texto-principal text-sm rounded-xl focus:ring-1 focus:ring-[#ea1d2c] focus:border-[#ea1d2c] block w-full px-4 py-3.5 outline-none transition-all" 
@@ -159,7 +179,7 @@ export default function CadastrarRestaurante() {
                                 Email
                             </label>
                             <input 
-                                type="text" 
+                                type="email" 
                                 id="email"
                                 name="email"
                                 placeholder="Insira o email do restaurante"
@@ -178,7 +198,8 @@ export default function CadastrarRestaurante() {
                                 type="password" 
                                 id="senha"
                                 name="senha"
-                                placeholder="Crie uma senha segura para o restaurante acessar o sistema"
+                                placeholder="Mínimo de 6 caracteres"
+                                minLength="6"
                                 value={formData.senha}
                                 onChange={handleInputChange}
                                 className="bg-fundo border border-border text-texto-principal text-sm rounded-xl focus:ring-1 focus:ring-[#ea1d2c] focus:border-[#ea1d2c] block w-full px-4 py-3.5 outline-none transition-all" 

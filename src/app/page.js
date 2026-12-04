@@ -3,7 +3,8 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation"; 
-import axios from "axios"; 
+import api from "@/utils/axios";
+import { salvarSessao, rotaInicial } from "@/utils/sessao";
 
 import { FaFacebookSquare } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
@@ -28,17 +29,11 @@ export default function IFoodLogin() {
 
         try {
             
-            const response = await axios.post('http://localhost:3333/pessoas/login', { 
-                email, 
-                senha 
-            });
+            const resultado = await api.post('/pessoas/login', { email, senha });
 
-            const resultado = response.data;
-            
-            localStorage.setItem('@App:token', resultado.data.token);
-            localStorage.setItem('@App:user', JSON.stringify(resultado.data));
+            salvarSessao(resultado.data);
 
-            router.push('/homeUsuario'); 
+            router.push(rotaInicial(resultado.data));
 
         } catch (error) {
             if (error.response) {
@@ -63,7 +58,7 @@ export default function IFoodLogin() {
         
         try {
             
-            await axios.post('http://localhost:3333/pessoas/esqueci-senha', { 
+            await api.post('/pessoas/esqueci-senha', { 
                 email: emailRecuperacao 
             });
 

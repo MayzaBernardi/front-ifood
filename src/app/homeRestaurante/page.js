@@ -22,7 +22,7 @@ export default function HomeRestaurante() {
             titulo: 'Gerenciar Pedidos',
             descricao: 'Acompanhe pedidos em tempo real e atualize status.',
             icone: <FiShoppingBag size={32} />,
-            rota: '/gerenciadorPedidos',
+            rota: '/gestorDePedidos',
             cor: 'bg-[#ea1d2c]'
         },
         {
@@ -67,7 +67,7 @@ export default function HomeRestaurante() {
                         <div className="flex flex-wrap gap-4 mt-8">
 
                             <Link
-                                href="/gerenciadorPedidos"
+                                href="/gestorDePedidos"
                                 className="bg-white text-[#ea1d2c] px-6 py-4 rounded-2xl font-black hover:scale-[1.02] transition-all shadow-md"
                             >
                                 Ver Pedidos

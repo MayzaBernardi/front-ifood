@@ -1,8 +1,7 @@
 'use client';
 import { useState, useEffect } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { FiX, FiTrash2 } from "react-icons/fi";
+import { FiX, FiTrash2, FiPlus, FiMinus } from "react-icons/fi";
 import Header from "@/components/Header";
 import { HiOutlineShoppingBag } from "react-icons/hi";
 import { useCart } from "@/contexts/CartContext";
@@ -10,7 +9,7 @@ import { useCart } from "@/contexts/CartContext";
 export default function CarrinhoCompras() {
     const router = useRouter();
     const [mounted, setMounted] = useState(false);
-    const { carrinho, limparCarrinho, valorTotal } = useCart();
+    const { carrinho, limparCarrinho, valorTotal, aumentarQuantidade, diminuirQuantidade, removerDoCarrinho } = useCart();
 
     useEffect(() => {
         const frame = requestAnimationFrame(() => {
@@ -55,18 +54,44 @@ export default function CarrinhoCompras() {
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col gap-6">
                         
                         {carrinho.map(item => (
-                            <div key={item.id} className="flex items-center justify-between border-b border-gray-50 pb-4 last:border-0 last:pb-0">
-                                <div className="flex items-center gap-4">
-                                    <div className="w-16 h-16 bg-gray-100 rounded-xl relative overflow-hidden flex items-center justify-center font-bold text-gray-400">
-                                        {item.quantidade}x
+                            <div key={item.id} className="flex items-center justify-between gap-4 border-b border-gray-50 pb-4 last:border-0 last:pb-0">
+                                <div className="flex flex-col min-w-0">
+                                    <h3 className="font-bold text-gray-800 truncate">{item.nome_prato}</h3>
+                                    <p className="text-sm text-gray-500">
+                                        {Number(item.preco).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} cada
+                                    </p>
+                                    <p className="text-ifood font-bold mt-1">
+                                        {(item.preco * item.quantidade).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                    </p>
+                                </div>
+
+                                <div className="flex items-center gap-3 shrink-0">
+                                    <div className="flex items-center gap-1 rounded-xl border border-gray-200 p-1">
+                                        <button
+                                            onClick={() => diminuirQuantidade(item.id)}
+                                            aria-label={`Diminuir quantidade de ${item.nome_prato}`}
+                                            className="w-8 h-8 flex items-center justify-center rounded-lg text-ifood hover:bg-red-50 transition-colors"
+                                        >
+                                            <FiMinus size={16} />
+                                        </button>
+                                        <span className="w-6 text-center font-bold text-gray-800" aria-live="polite">
+                                            {item.quantidade}
+                                        </span>
+                                        <button
+                                            onClick={() => aumentarQuantidade(item.id)}
+                                            aria-label={`Aumentar quantidade de ${item.nome_prato}`}
+                                            className="w-8 h-8 flex items-center justify-center rounded-lg text-ifood hover:bg-red-50 transition-colors"
+                                        >
+                                            <FiPlus size={16} />
+                                        </button>
                                     </div>
-                                    <div className="flex flex-col">
-                                        <h3 className="font-bold text-gray-800">{item.nome}</h3>
-                                        <p className="text-sm text-gray-500">{item.descricao?.substring(0, 40)}...</p>
-                                        <p className="text-ifood font-bold mt-1">
-                                            {(item.preco * item.quantidade).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                                        </p>
-                                    </div>
+                                    <button
+                                        onClick={() => removerDoCarrinho(item.id)}
+                                        aria-label={`Remover ${item.nome_prato} da sacola`}
+                                        className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                    >
+                                        <FiTrash2 size={18} />
+                                    </button>
                                 </div>
                             </div>
                         ))}

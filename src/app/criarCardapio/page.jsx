@@ -1,21 +1,38 @@
 'use client';
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import api from "@/utils/axios";
 import { toast } from "react-toastify";
 import Navigation from "@/components/Navigation";
+import { getUsuario } from "@/utils/sessao";
 
-export default function CadastrarRestaurante() {
-    const [formData, setFormData] = useState({
-        nome_prato: "",
-        preco: "",
-        id_categoria: "",
-        id_restaurante: "",
-    });
+const FORM_VAZIO = {
+    nome_prato: "",
+    preco: "",
+    id_categorias: "",
+};
 
+const CLASSE_CAMPO = "w-full bg-gray-50 border border-gray-200 text-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-ifood transition-shadow placeholder-gray-400";
+
+export default function CadastrarPrato() {
+    const [formData, setFormData] = useState(FORM_VAZIO);
+    const [categorias, setCategorias] = useState([]);
     const [imagem, setImagem] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
-    
+
     const fileInputRef = useRef(null);
+
+    useEffect(() => {
+        const carregarCategorias = async () => {
+            try {
+                const resposta = await api.get('/categorias/get-all');
+                setCategorias(Array.isArray(resposta?.data) ? resposta.data : []);
+            } catch (error) {
+                console.error("Erro ao carregar categorias:", error);
+                toast.error("Não foi possível carregar as categorias.");
+            }
+        };
+        carregarCategorias();
+    }, []);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -23,53 +40,48 @@ export default function CadastrarRestaurante() {
     };
 
     const handleFileChange = (e) => {
-        if (e.target.files && e.target.files) {
-            setImagem(e.target.files);
-        }
+        setImagem(e.target.files?.[0] ?? null);
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        
-        if (!formData.nome_prato || !formData.preco) {
+
+        const idRestaurante = getUsuario()?.id_restaurante;
+        if (!idRestaurante) {
+            toast.error("Sua conta não está vinculada a um restaurante.");
+            return;
+        }
+
+        if (!formData.nome_prato || !formData.preco || !formData.id_categorias) {
             toast.warn("Por favor, preencha todos os campos obrigatórios.");
             return;
         }
 
         setIsLoading(true);
 
+        // Nomes de campo conforme o backend (POST /cardapios/create).
         const payload = new FormData();
         payload.append("nome_prato", formData.nome_prato);
         payload.append("preco", formData.preco);
-        payload.append("id_categoria", formData.id_categoria);
-        payload.append("id_restaurante", formData.id_restaurante);
-        
+        payload.append("id_categorias", formData.id_categorias);
+        payload.append("id_restaurantes", idRestaurante);
+
         if (imagem) {
-            payload.append("arquivo_cardapio", imagem); 
+            payload.append("uploadFile", imagem);
         }
 
         try {
-            const resposta = await api.post('/cardapios/create', payload, {
-                headers: {
-                    'Content-Type': 'multipart/form-data'
-                }
-            });
-            
-            toast.success("Cardápio criado com sucesso!");
-            
-            setFormData({
-                nome_prato: "",
-                preco: "",
-                id_categoria: "",
-                id_restaurante: ""
-            });
+            await api.post('/cardapios/create', payload);
+
+            toast.success("Prato cadastrado com sucesso!");
+
+            setFormData(FORM_VAZIO);
             setImagem(null);
             if (fileInputRef.current) {
                 fileInputRef.current.value = "";
             }
-
         } catch (error) {
-            console.error("Erro ao criar cardápio:", error);
+            console.error("Erro ao criar prato:", error);
             const mensagemErro = error.response?.data?.message || "Ops! Ocorreu um erro ao conectar com o servidor.";
             toast.error(mensagemErro);
         } finally {
@@ -91,83 +103,80 @@ export default function CadastrarRestaurante() {
 
                     <form onSubmit={handleSubmit} className="space-y-5">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label htmlFor="imagem" className="block text-sm font-medium text-gray-700 mb-1">
                                 Foto do Prato
                             </label>
                             <input
+                                id="imagem"
                                 type="file"
                                 accept="image/*"
                                 onChange={handleFileChange}
                                 ref={fileInputRef}
-                                className="w-full bg-gray-50 border border-gray-200 text-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#ea1d2c] transition-shadow file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-[#ea1d2c] hover:file:bg-red-100"
+                                className={`${CLASSE_CAMPO} file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-ifood hover:file:bg-red-100`}
                             />
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label htmlFor="nome_prato" className="block text-sm font-medium text-gray-700 mb-1">
                                 Nome do Prato
                             </label>
                             <input
+                                id="nome_prato"
                                 type="text"
                                 name="nome_prato"
                                 value={formData.nome_prato}
                                 onChange={handleInputChange}
                                 required
                                 placeholder="Ex: Pizza Margherita"
-                                className="w-full bg-gray-50 border border-gray-200 text-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#ea1d2c] transition-shadow placeholder-gray-400"
+                                className={CLASSE_CAMPO}
                             />
                         </div>
+
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
-                                Preço
+                            <label htmlFor="preco" className="block text-sm font-medium text-gray-700 mb-1">
+                                Preço (R$)
                             </label>
                             <input
+                                id="preco"
                                 type="number"
                                 name="preco"
                                 value={formData.preco}
                                 onChange={handleInputChange}
                                 required
-                                placeholder="Ex: 29.90"
+                                min="0.01"
                                 step="0.01"
-                                className="w-full bg-gray-50 border border-gray-200 text-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#ea1d2c] transition-shadow placeholder-gray-400"
+                                placeholder="Ex: 29.90"
+                                className={CLASSE_CAMPO}
                             />
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label htmlFor="id_categorias" className="block text-sm font-medium text-gray-700 mb-1">
                                 Categoria
                             </label>
-                            <input
-                                type="text"
-                                name="id_categoria"
-                                value={formData.id_categoria}
+                            <select
+                                id="id_categorias"
+                                name="id_categorias"
+                                value={formData.id_categorias}
                                 onChange={handleInputChange}
                                 required
-                                placeholder="Ex: Pizzas"
-                                className="w-full bg-gray-50 border border-gray-200 text-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#ea1d2c] transition-shadow placeholder-gray-400"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
-                                Restaurante
-                            </label>
-                            <input
-                                type="text"
-                                name="id_restaurante"
-                                value={formData.id_restaurante}
-                                onChange={handleInputChange}
-                                required
-                                placeholder="Ex: Pizzaria do Zé"
-                                className="w-full bg-gray-50 border border-gray-200 text-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#ea1d2c] transition-shadow placeholder-gray-400"
-                            />
+                                className={CLASSE_CAMPO}
+                            >
+                                <option value="" disabled>Selecione uma categoria</option>
+                                {categorias.map((categoria) => (
+                                    <option key={categoria.id} value={categoria.id}>
+                                        {categoria.nome_categoria}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
 
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="w-full mt-8 bg-[#ea1d2c] hover:bg-red-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors disabled:opacity-70 flex justify-center items-center"
+                            className="w-full mt-8 bg-ifood hover:bg-ifood-hover text-white font-semibold py-3 px-4 rounded-lg transition-colors disabled:opacity-70 flex justify-center items-center"
                         >
-                            {isLoading ? 'Cadastrando...' : 'Cadastrar Cardápio'}
+                            {isLoading ? 'Cadastrando...' : 'Cadastrar Prato'}
                         </button>
                     </form>
                 </div>

@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import api from "@/utils/axios";
+import { getUsuario } from "@/utils/sessao";
 import Navigation from "@/components/Navigation";
 
 import {
@@ -10,7 +12,8 @@ import {
     FiRefreshCcw,
     FiDollarSign,
     FiGrid,
-    FiEdit
+    FiEdit,
+    FiPlus
 } from "react-icons/fi";
 
 export default function VisualizarMenu() {
@@ -29,8 +32,8 @@ export default function VisualizarMenu() {
 
                 setLoading(true);
 
-                const idRestaurante =
-                    localStorage.getItem("id_restaurante") || "1";
+                const idRestaurante = getUsuario()?.id_restaurante;
+                if (!idRestaurante) return;
 
                 const resposta = await api.get(
                     `/cardapios/restaurantes/${idRestaurante}`
@@ -64,8 +67,8 @@ export default function VisualizarMenu() {
 
             setLoading(true);
 
-            const idRestaurante =
-                localStorage.getItem("id_restaurante") || "1";
+            const idRestaurante = getUsuario()?.id_restaurante;
+            if (!idRestaurante) return;
 
             const resposta = await api.get(
                 `/cardapios/restaurantes/${idRestaurante}`
@@ -147,13 +150,22 @@ export default function VisualizarMenu() {
 
                     </div>
 
-                    <button
-                        onClick={atualizarCardapio}
-                        className="flex items-center justify-center gap-2 bg-[#ea1d2c] hover:bg-[#c91825] text-white px-5 py-3 rounded-xl font-bold transition-all shadow-md"
-                    >
-                        <FiRefreshCcw size={18} />
-                        Atualizar Cardápio
-                    </button>
+                    <div className="flex flex-wrap gap-3">
+                        <button
+                            onClick={atualizarCardapio}
+                            className="flex items-center justify-center gap-2 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 px-5 py-3 rounded-xl font-bold transition-all"
+                        >
+                            <FiRefreshCcw size={18} />
+                            Atualizar
+                        </button>
+                        <Link
+                            href="/criarCardapio"
+                            className="flex items-center justify-center gap-2 bg-ifood hover:bg-ifood-hover text-white px-5 py-3 rounded-xl font-bold transition-all shadow-md"
+                        >
+                            <FiPlus size={18} />
+                            Novo prato
+                        </Link>
+                    </div>
 
                 </div>
 

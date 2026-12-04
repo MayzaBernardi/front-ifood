@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import api from "@/utils/axios";
+import { getUsuario } from "@/utils/sessao";
 import Navigation from "@/components/Navigation";
 import {
     FiRefreshCcw,
@@ -25,14 +26,18 @@ export default function GerenciadorPedidos() {
 
             setLoading(true);
 
-            const idRestaurante =
-                localStorage.getItem("id_restaurante") || "1";
+            const idRestaurante = getUsuario()?.id_restaurante;
 
-            const dados = await api.get(
+            if (!idRestaurante) {
+                setPedidos([]);
+                return;
+            }
+
+            const resposta = await api.get(
                 `/pedidos/restaurante/${idRestaurante}`
             );
 
-            setPedidos(Array.isArray(dados) ? dados : []);
+            setPedidos(Array.isArray(resposta?.data) ? resposta.data : []);
 
         } catch (error) {
 
@@ -334,9 +339,9 @@ export default function GerenciadorPedidos() {
                                             </td>
 
                                             <td className="px-6 py-5 text-gray-500">
-                                                {pedido.created_at
+                                                {pedido.data_pedido
                                                     ? new Date(
-                                                        pedido.created_at
+                                                        pedido.data_pedido
                                                     ).toLocaleDateString('pt-BR')
                                                     : "--/--/----"}
                                             </td>
