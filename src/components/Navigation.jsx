@@ -1,11 +1,13 @@
 'use client';
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { encerrarSessao } from "@/utils/sessao";
 import Image from "next/image";
 import Link from "next/link";
 import { MdClose } from "react-icons/md";
 import { RiHome4Line } from "react-icons/ri";
 import { LiaClipboardListSolid } from "react-icons/lia";
-import { FiMenu, FiSearch, FiUser } from "react-icons/fi";
+import { FiMenu, FiSearch, FiUser, FiLogOut, FiPlusCircle } from "react-icons/fi";
 import { HiOutlineShoppingBag } from "react-icons/hi2";
 import { FaLocationDot } from "react-icons/fa6";
 import { BiSolidFoodMenu } from "react-icons/bi";
@@ -15,6 +17,13 @@ import { FaMotorcycle } from "react-icons/fa";
 
 export default function Navigation() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const router = useRouter();
+
+    const sair = () => {
+        setSidebarOpen(false);
+        encerrarSessao();
+        router.push("/");
+    };
 
     return (
         <>
@@ -62,6 +71,13 @@ export default function Navigation() {
                             <BiSolidFoodMenu size={20} /> Gerenciar Cardápio
                         </Link>
                         <Link 
+                            href="/criarCardapio" 
+                            className="flex items-center gap-3 p-3 rounded-lg text-gray-700 font-medium hover:bg-red-50 hover:text-ifood transition-colors" 
+                            onClick={() => setSidebarOpen(false)}
+                        >
+                            <FiPlusCircle size={20} /> Novo Prato
+                        </Link>
+                        <Link 
                             href="/chamarEntregadores" 
                             className="flex items-center gap-3 p-3 rounded-lg text-gray-700 font-medium hover:bg-red-50 hover:text-ifood transition-colors" 
                             onClick={() => setSidebarOpen(false)}
@@ -69,6 +85,14 @@ export default function Navigation() {
                             <FaMotorcycle size={20} /> Entregadores
                         </Link>
                     </nav>
+
+                    <button
+                        type="button"
+                        onClick={sair}
+                        className="mt-auto flex items-center gap-3 p-3 rounded-lg text-red-500 font-medium hover:bg-red-50 transition-colors"
+                    >
+                        <FiLogOut size={20} /> Sair da conta
+                    </button>
                 </aside>
             )}
 

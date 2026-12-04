@@ -1,57 +1,86 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { toast } from "react-toastify";
+import { getUsuario, estaLogado, temPerfil, rotaInicial } from "@/utils/sessao";
 
-const AuthMiddleware = ({ children, perfisPermitidos }) => {
-    const pathname = usePathname();
-    const router = useRouter();
-    const [authorized, setAuthorized] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const lastCheckedPath = useRef(null);
+// Regras de acesso por rota (pelo primeiro segmento da URL).
+//  - "publica": qualquer pessoa
+//  - "logado": precisa de login
+//  - "restaurante": precisa de login e do perfil restaurante
+const REGRAS = {
+    "": "publica",
+    criarConta: "publica",
+    criarEntregador: "publica",
+    sobreEmpresa: "publica",
+    homeUsuario: "publica",
+    restaurante: "publica",
+    carrinhoCompras: "publica",
 
-    useEffect(() => {
-        if (lastCheckedPath.current === pathname) return;
-        lastCheckedPath.current = pathname;
+    restaurantesCategoria: "logado",
+    checkoutPedido: "logado",
+    visualizarPedidos: "logado",
+    gerenciarContaUsuario: "logado",
+    criarRestaurante: "logado",
 
-        const checkPermission = () => {
-        const token = localStorage.getItem("@App:token");
-        const userStr = localStorage.getItem("@App:user");
+    homeRestaurante: "restaurante",
+    gestorDePedidos: "restaurante",
+    visualizarMenu: "restaurante",
+    criarCardapio: "restaurante",
+    chamarEntregadores: "restaurante",
+};
 
-        if (!token || !userStr) {
-            setAuthorized(false);
-            setLoading(false);
-            router.push('/page.js');
-            return;
-        }
+function regraDa(pathname) {
+    const segmento = pathname.split("/")[1] ?? "";
+    // Rotas não listadas exigem login, por segurança.
+    return REGRAS[segmento] ?? "logado";
+}
 
-        const user = JSON.parse(userStr);
+// Decide se a rota pode ser exibida; devolve null quando pode, ou o destino do redirecionamento.
+function verificarAcesso(pathname) {
+    const regra = regraDa(pathname);
+    if (regra === "publica") return null;
 
-        if (perfisPermitidos && perfisPermitidos.length > 0) {
-            if (!perfisPermitidos.includes(user.perfil)) {
-            setAuthorized(false);
-            alert("Acesso negado para o seu perfil.");
-            router.push('/homeUsuario'); 
-            setLoading(false);
-            return;
-            }
-        }
-
-        setAuthorized(true);
-        setLoading(false);
-        };
-
-        checkPermission();
-    }, [pathname, router, perfisPermitidos]);
-
-    if (loading) {
-        return (
-        <div className="flex items-center justify-center h-screen w-full">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-ifood-hover"></div>
-        </div>
-        );
+    if (!estaLogado()) {
+        return { destino: "/", mensagem: "Faça login para continuar." };
     }
 
-    return authorized ? children : null;
+    if (regra === "restaurante") {
+        const usuario = getUsuario();
+        if (!temPerfil(usuario, "restaurante")) {
+            return { destino: rotaInicial(usuario), mensagem: "Acesso restrito a restaurantes parceiros." };
+        }
+    }
+    return null;
+}
+
+const AuthMiddleware = ({ children }) => {
+    const pathname = usePathname();
+    const router = useRouter();
+    // Rota pública não precisa esperar a verificação; as demais só aparecem após checar.
+    const [rotaLiberada, setRotaLiberada] = useState(null);
+
+    useEffect(() => {
+        const bloqueio = verificarAcesso(pathname);
+        if (bloqueio) {
+            toast.warn(bloqueio.mensagem, { toastId: "acesso-negado" });
+            router.replace(bloqueio.destino);
+            return;
+        }
+        // Adia a atualização para não disparar render em cascata dentro do efeito.
+        const frame = requestAnimationFrame(() => setRotaLiberada(pathname));
+        return () => cancelAnimationFrame(frame);
+    }, [pathname, router]);
+
+    if (regraDa(pathname) === "publica" || rotaLiberada === pathname) {
+        return children;
+    }
+
+    return (
+        <div className="flex items-center justify-center h-screen w-full">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-ifood-hover" />
+        </div>
+    );
 };
 
 export default AuthMiddleware;

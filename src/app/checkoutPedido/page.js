@@ -15,6 +15,7 @@ import Header from "@/components/Header";
 import { useCart } from "@/contexts/CartContext";
 import { toast } from "react-toastify";
 import api from "@/utils/axios";
+import { getUsuario } from "@/utils/sessao";
 
 export default function Checkout() {
 
@@ -41,23 +42,14 @@ export default function Checkout() {
 
             try {
 
-                const userStr = localStorage.getItem("@App:user");
+                const user = getUsuario();
 
-                if (!userStr) {
-                    setCarregandoEnderecos(false);
-                    return;
-                }
-
-                const user = JSON.parse(userStr);
+                if (!user) return;
 
                 setUsuarioLogado(user);
-                setMounted(true);
 
-                console.log("USUARIO:", user);
-
-                const dados = await api.get(`/enderecos/pessoa/${user.id}`);
-
-                console.log("DADOS:", dados);
+                const resposta = await api.get(`/enderecos/pessoa/${user.id}`);
+                const dados = resposta?.data;
 
                 if (Array.isArray(dados) && dados.length > 0) {
 
@@ -80,6 +72,7 @@ export default function Checkout() {
             } finally {
 
                 setCarregandoEnderecos(false);
+                setMounted(true);
 
             }
 
@@ -142,15 +135,13 @@ export default function Checkout() {
                 itens_sacola: itensParaBackend
             };
 
-            console.log("PAYLOAD:", payload);
-
             await api.post('/pedidos/checkout', payload);
 
             toast.success("Pedido enviado com sucesso! 🛵");
 
             limparCarrinho();
 
-            router.push('/homeUsuario');
+            router.push('/visualizarPedidos');
 
         } catch (error) {
 
@@ -176,8 +167,6 @@ export default function Checkout() {
     if (carrinho.length === 0 && !enviando) {
         return null;
     }
-
-    console.log("ENDERECOS STATE:", enderecos);
 
     return (
         <div className="min-h-screen bg-gray-50 font-sans text-gray-800">
@@ -245,7 +234,7 @@ export default function Checkout() {
                                     </p>
 
                                     <button
-                                        onClick={() => router.push('/gerenciarPerfil')}
+                                        onClick={() => router.push('/gerenciarContaUsuario')}
                                         className="text-xs font-bold text-[#ea1d2c] uppercase hover:underline"
                                     >
                                         Cadastrar agora
@@ -372,7 +361,7 @@ export default function Checkout() {
                                         className="flex justify-between items-start text-sm"
                                     >
                                         <span>
-                                            {item.quantidade}x {item.nome}
+                                            {item.quantidade}x {item.nome_prato}
                                         </span>
 
                                         <span className="font-medium">

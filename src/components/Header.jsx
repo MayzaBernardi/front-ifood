@@ -5,12 +5,16 @@ import { FiSearch, FiUser, FiSettings, FiList, FiCreditCard, FiLogOut } from "re
 import { FaLocationDot } from "react-icons/fa6";
 import { HiOutlineShoppingBag } from "react-icons/hi";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useCart } from "@/contexts/CartContext";
+import { getUsuario, encerrarSessao } from "@/utils/sessao";
 
 export default function Header({ aoBuscar }) {
     const [menuAberto, setMenuAberto] = useState(false);
     const [localizacaoAberta, setLocalizacaoAberta] = useState(false);
     const [mounted, setMounted] = useState(false);
+    const [usuario, setUsuario] = useState(null);
+    const router = useRouter();
 
     const { totalItens, valorTotal } = useCart();
     
@@ -20,6 +24,7 @@ export default function Header({ aoBuscar }) {
     useEffect(() => {
         const frame = requestAnimationFrame(() => {
             setMounted(true);
+            setUsuario(getUsuario());
         });
         
         function lidarComCliqueFora(event) {
@@ -99,8 +104,12 @@ export default function Header({ aoBuscar }) {
                     {menuAberto && (
                         <div className="absolute right-0 mt-3 w-56 bg-white rounded-xl shadow-xl border border-gray-100 flex flex-col py-2 overflow-hidden z-50">
                             <div className="px-4 py-3 border-b border-gray-100 mb-1">
-                                <p className="text-sm font-bold text-gray-800">Olá, Cliente!</p>
-                                <p className="text-xs text-gray-500 truncate">Seja bem-vindo</p>
+                                <p className="text-sm font-bold text-gray-800 truncate">
+                                    {usuario ? `Olá, ${usuario.nome?.split(" ")[0]}!` : "Olá!"}
+                                </p>
+                                <p className="text-xs text-gray-500 truncate">
+                                    {usuario ? usuario.email : "Entre para fazer pedidos"}
+                                </p>
                             </div>
 
                             <Link 
@@ -123,17 +132,30 @@ export default function Header({ aoBuscar }) {
 
                             <hr className="my-1 border-gray-100" />
 
-                            <Link 
-                                href="/" 
-                                onClick={() => {
-                                    setMenuAberto(false); 
-                                    console.log("Saindo da conta..."); 
-                                }}
-                                className="px-4 py-3 text-sm text-red-500 hover:bg-red-50 flex items-center gap-3 transition-colors text-left w-full"
-                            >
-                                <FiLogOut size={18} />
-                                Sair da conta
-                            </Link>
+                            {usuario ? (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setMenuAberto(false);
+                                        encerrarSessao();
+                                        setUsuario(null);
+                                        router.push("/");
+                                    }}
+                                    className="px-4 py-3 text-sm text-red-500 hover:bg-red-50 flex items-center gap-3 transition-colors text-left w-full"
+                                >
+                                    <FiLogOut size={18} />
+                                    Sair da conta
+                                </button>
+                            ) : (
+                                <Link
+                                    href="/"
+                                    onClick={() => setMenuAberto(false)}
+                                    className="px-4 py-3 text-sm text-ifood font-semibold hover:bg-red-50 flex items-center gap-3 transition-colors text-left w-full"
+                                >
+                                    <FiUser size={18} />
+                                    Entrar
+                                </Link>
+                            )}
                         </div>
                     )}
                 </div>

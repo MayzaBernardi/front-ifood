@@ -1,7 +1,8 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ToastContainer, Flip } from "react-toastify";
-import { CartProvider } from "@/contexts/CartContext"; 
+import { CartProvider } from "@/contexts/CartContext";
+import AuthMiddleware from "@/middlewares/AuthMiddleware";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,10 +27,11 @@ export default function RootLayout({ children }) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {/* 2. Envolva o children com o CartProvider */}
         <CartProvider>
           <div className="flex-grow">
-            {children}
+            <AuthMiddleware>
+              {children}
+            </AuthMiddleware>
           </div>
           
           <ToastContainer
